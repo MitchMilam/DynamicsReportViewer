@@ -28,8 +28,10 @@ interface Loaded {
 
 const ZOOMS: Zoom[] = ["width", "page", 0.5, 0.75, 1, 1.25, 1.5, 2];
 
-function fileBase(record: ReportRecord | undefined): string {
-  return (record?.name || "Report").replace(/[\\/:*?"<>|]+/g, "_").trim() || "Report";
+/** Export file name: "<Table>-<record name>" (e.g. Quote-ACME Install) for a single record, otherwise the report name. */
+function fileBase(record: ReportRecord | undefined, rc: RecordContext | undefined): string {
+  const base = rc?.recordName && rc.entityLabel ? `${rc.entityLabel}-${rc.recordName}` : record?.name || "Report";
+  return base.replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, " ").trim() || "Report";
 }
 
 function paramsFromQuery(q: ViewerQuery): UserParamValues {
@@ -51,7 +53,6 @@ export function App() {
   const [paged, setPaged] = useState<Paged | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [zoom, setZoom] = useState<Zoom>(1);
-  const [continuous, setContinuous] = useState(false);
   const [showParams, setShowParams] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
@@ -226,6 +227,24 @@ export function App() {
     return zoom;
   }, [zoom, viewport, geometry]);
 
+  // ---- paging: every page is shown in one scrolling view; the pager scrolls to a page,
+  // and scrolling updates the page number.
+  const goToPage = (i: number) => {
+    const n = Math.max(0, Math.min(total - 1, i));
+    setPageIndex(n);
+    viewportRef.current?.querySelector(`.rv-pages [data-page="${n + 1}"]`)?.scrollIntoView({ block: "start" });
+  };
+  const trackPage = () => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const mid = vp.getBoundingClientRect().top + vp.clientHeight / 3;
+    let current = 0;
+    vp.querySelectorAll<HTMLElement>(".rv-pages > .rv-page").forEach((el, i) => {
+      if (el.getBoundingClientRect().top <= mid) current = i;
+    });
+    setPageIndex((p) => (p === current ? p : current));
+  };
+
   // ---- find
   const pageTexts = useMemo(() => (paged ? paged.plans.map((_, i) => pageText(paged, i).toLowerCase()) : []), [paged]);
   const [findHit, setFindHit] = useState<{ term: string; page: number } | null>(null);
@@ -236,16 +255,15 @@ export function App() {
     for (let k = 0; k < pageTexts.length; k++) {
       const i = (((start + dir * k) % pageTexts.length) + pageTexts.length) % pageTexts.length;
       if (pageTexts[i].includes(term)) {
-        setPageIndex(i);
+        goToPage(i);
         setFindHit({ term, page: i });
-        if (continuous) requestAnimationFrame(() => document.querySelector(`.rv-viewport [data-page="${i + 1}"]`)?.scrollIntoView({ block: "start" }));
         return;
       }
     }
     setToast(`"${find}" was not found in the report.`);
     setFindHit(null);
   };
-  useEffect(() => highlight(viewportRef.current, findHit?.term ?? ""), [findHit, pageIndex, paged, continuous, scale]);
+  useEffect(() => highlight(viewportRef.current, findHit?.term ?? ""), [findHit, paged, scale]);
 
   // ---- print / export jobs (render every page at 100% off-screen first)
   const jobRoot = useRef<HTMLDivElement>(null);
@@ -256,7 +274,7 @@ export function App() {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const root = jobRoot.current;
       if (!root || cancelled) return;
-      const name = fileBase(loaded?.record);
+      const name = fileBase(loaded?.record, loaded?.rc);
       try {
         if (job.kind === "print") {
           const style = document.createElement("style");
@@ -291,8 +309,6 @@ export function App() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest("input,textarea,select")) return;
-      if (e.key === "PageDown" && !continuous) setPageIndex((i) => Math.min(total - 1, i + 1));
-      if (e.key === "PageUp" && !continuous) setPageIndex((i) => Math.max(0, i - 1));
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p" && paged) {
         e.preventDefault();
         setJob({ kind: "print" });
@@ -300,7 +316,7 @@ export function App() {
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [total, continuous, paged]);
+  }, [paged]);
 
   useEffect(() => {
     if (!toast) return;
@@ -335,7 +351,7 @@ export function App() {
             <span className="rv-title-name">{loaded?.record.name ?? "Report"}</span>
             {loaded?.rc.context === "records" && (
               <span className="rv-chip" title={loaded.rc.ids.join(", ")}>
-                {loaded.rc.ids.length} selected {loaded.rc.ids.length === 1 ? "record" : "records"}
+                {loaded.rc.recordName ?? `${loaded.rc.ids.length} selected ${loaded.rc.ids.length === 1 ? "record" : "records"}`}
               </span>
             )}
             {loaded?.source.kind === "sample" && <span className="rv-chip rv-chip-warn">SAMPLE DATA</span>}
@@ -350,10 +366,10 @@ export function App() {
               ⟳ Refresh
             </button>
             <span className="rv-sep" />
-            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex === 0 || continuous} onClick={() => setPageIndex(0)} title="First page" aria-label="First page">
+            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex === 0} onClick={() => goToPage(0)} title="First page" aria-label="First page">
               ⏮
             </button>
-            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex === 0 || continuous} onClick={() => setPageIndex((i) => i - 1)} title="Previous page" aria-label="Previous page">
+            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex === 0} onClick={() => goToPage(pageIndex - 1)} title="Previous page" aria-label="Previous page">
               ◀
             </button>
             <span className="rv-pager">
@@ -363,23 +379,20 @@ export function App() {
                 min={1}
                 max={total || 1}
                 value={ready ? pageIndex + 1 : ""}
-                disabled={!ready || continuous}
+                disabled={!ready}
                 onChange={(e) => {
                   const n = parseInt(e.target.value, 10);
-                  if (!isNaN(n)) setPageIndex(Math.max(0, Math.min(total - 1, n - 1)));
+                  if (!isNaN(n)) goToPage(n - 1);
                 }}
               />
               <span> of {ready ? total : "–"}</span>
             </span>
-            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex >= total - 1 || continuous} onClick={() => setPageIndex((i) => i + 1)} title="Next page" aria-label="Next page">
+            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex >= total - 1} onClick={() => goToPage(pageIndex + 1)} title="Next page" aria-label="Next page">
               ▶
             </button>
-            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex >= total - 1 || continuous} onClick={() => setPageIndex(total - 1)} title="Last page" aria-label="Last page">
+            <button type="button" className="rv-btn rv-icon" disabled={!ready || pageIndex >= total - 1} onClick={() => goToPage(total - 1)} title="Last page" aria-label="Last page">
               ⏭
             </button>
-            <label className="rv-check" title="Show all pages in one scrolling view">
-              <input type="checkbox" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} /> All pages
-            </label>
             <span className="rv-sep" />
             <select aria-label="Zoom" value={String(zoom)} onChange={(e) => setZoom(e.target.value === "width" || e.target.value === "page" ? e.target.value : Number(e.target.value))}>
               {ZOOMS.map((z) => (
@@ -445,7 +458,7 @@ export function App() {
           </div>
         )}
 
-        <main className="rv-viewport" ref={viewportRef}>
+        <main className="rv-viewport" ref={viewportRef} onScroll={trackPage}>
           {result?.needsInput && <div className="rv-hint">Enter the report parameters, then select View Report.</div>}
           {busy && !result?.needsInput && (
             <div className="rv-loading" role="status">
@@ -455,9 +468,9 @@ export function App() {
           {body && geometry && def && <Paginator body={body} geometry={geometry} designHeight={def.body.height} onPaged={onPaged} />}
           {ready && (
             <div className="rv-pages" style={{ zoom: scale } as React.CSSProperties}>
-              {continuous
-                ? paged!.plans.map((_, i) => <PageView key={i} def={def!} rt={result!.runtime} env={env} geometry={geometry!} paged={paged!} index={i} />)
-                : <PageView key={pageIndex} def={def!} rt={result!.runtime} env={env} geometry={geometry!} paged={paged!} index={Math.min(pageIndex, total - 1)} />}
+              {paged!.plans.map((_, i) => (
+                <PageView key={i} def={def!} rt={result!.runtime} env={env} geometry={geometry!} paged={paged!} index={i} />
+              ))}
             </div>
           )}
         </main>

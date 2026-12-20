@@ -130,3 +130,7 @@ a.rv-link:hover, span.rv-link:hover { text-decoration: underline; }
   .rv-print-root .rv-page:last-child { break-after: auto; page-break-after: auto; }
   .rv-toggle { display: none; }
 }
+
+.rv-pages > .rv-page {
+  scroll-margin-top: 16px;
+}
