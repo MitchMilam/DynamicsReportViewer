@@ -30,29 +30,9 @@ https://<org>.crm.dynamics.com/WebResources/new_reportviewer.html?id={REPORT-GUI
 
 When the page is opened through `Xrm.Navigation.openWebResource` / `navigateTo`, the same keys can be passed inside the web resource's `data` parameter.
 
-### Replacing the built-in "Run Report" links
+### Replacing the built-in "Run Report" button
 
-Dynamics builds `viewer.aspx` URLs itself, so point users at the web resource from a command bar button (or a form or ribbon script) instead:
-
-```js
-// Command bar / ribbon action: run a report against the current record.
-function openReport(primaryControl, reportId, reportFileName) {
-  const form = primaryControl; // pass PrimaryControl from the command
-  const id = form.data.entity.getId().replace(/[{}]/g, "");
-  const typeName = form.data.entity.getEntityName();
-  const data = new URLSearchParams({
-    id: reportId,
-    action: "run",
-    context: "records",
-    recordstype: typeName,
-    records: `{${id}}`,
-    helpID: reportFileName,
-  }).toString();
-  Xrm.Navigation.openWebResource("new_reportviewer.html", { openInNewWindow: true }, data);
-}
-```
-
-For a grid button, pass `SelectedControlSelectedItemIds` and join the ids into `records`.
+Dynamics' own Run Report button always opens `viewer.aspx`. [`launcher/`](launcher/README.md) has a drop-in replacement: a dynamic flyout that lists the reports for the current table and opens them in this viewer, plus ready-made ribbon XML for Quote.
 
 ## Development
 
@@ -80,12 +60,13 @@ az login                 # once, as a user with System Customizer rights
 npm run release          # test + build + upload + publish
 ```
 
-`scripts/deploy.mjs` uploads `dist/index.html` to the web resource and publishes it. It creates the web resource if it doesn't exist. Settings (environment variables):
+`scripts/deploy.mjs` uploads `dist/index.html` and `launcher/reportmenu.js` and publishes them. It creates the web resources if they don't exist. Settings (environment variables):
 
 | Variable           | Default |
 |--------------------|---------|
 | `DATAVERSE_URL`    | `https://yourorg.crm.dynamics.com` |
 | `WEBRESOURCE_NAME` | `new_reportviewer.html`. Use your publisher's prefix |
+| `MENU_WEBRESOURCE_NAME` | `new_reportmenu.js`, the Run Report flyout script |
 | `SOLUTION`         | Optional. The unique name of the solution a new web resource is added to |
 
 ## Code map
