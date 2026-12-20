@@ -1,0 +1,32 @@
+{
+  "name": "dynamics-report-viewer",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Replacement for the Dynamics 365 SSRS report viewer (crmreports/viewer/viewer.aspx). React page deployed as a Dynamics 365 HTML web resource that renders the report's RDL in the browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -b",
+    "deploy": "node scripts/deploy.mjs",
+    "release": "npm test && npm run build && npm run deploy"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "jspdf": "^4.2.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "typescript": "^7.0.0",
+    "vite": "^8.0.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vitest": "^5.1.0"
+  }
+}
