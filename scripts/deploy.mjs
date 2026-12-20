@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Uploads dist/index.html into the report viewer's HTML web resource and
-// publishes it. The web resource is created on the first run if it is missing.
+// Uploads dist/index.html (the report viewer page) and launcher/reportmenu.js
+// (the Run Report flyout script) as web resources and publishes them. Missing
+// web resources are created on the first run.
 //
 //   npm run deploy            upload + publish the current dist/index.html
 //   npm run release           build, test, then deploy
@@ -11,6 +12,7 @@
 // Config (env vars override the defaults below):
 //   DATAVERSE_URL           https://westnet.crm.dynamics.com
 //   WEBRESOURCE_NAME        new_reportviewer.html   (use your publisher prefix)
+//   MENU_WEBRESOURCE_NAME   new_reportmenu.js       (the Run Report flyout script)
 //   SOLUTION                unique name of a solution to add a NEW web resource to (optional)
 import { execSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -19,10 +21,12 @@ import { fileURLToPath } from "node:url";
 
 const ORG = (process.env.DATAVERSE_URL ?? "https://westnet.crm.dynamics.com").replace(/\/+$/, "");
 const NAME = process.env.WEBRESOURCE_NAME ?? "new_reportviewer.html";
+const MENU_NAME = process.env.MENU_WEBRESOURCE_NAME ?? "new_reportmenu.js";
 const SOLUTION = process.env.SOLUTION;
 const API = `${ORG}/api/data/v9.2`;
 const here = dirname(fileURLToPath(import.meta.url));
 const file = resolve(here, "..", "dist", "index.html");
+const menuFile = resolve(here, "..", "launcher", "reportmenu.js");
 
 function fail(msg) {
   console.error(`\n✖ ${msg}`);
@@ -63,40 +67,57 @@ async function call(token, method, path, body, extraHeaders = {}) {
   return res.json();
 }
 
-const html = (() => {
+function read(path, hint) {
   try {
-    statSync(file);
+    statSync(path);
   } catch {
-    fail(`${file} not found. Run \`npm run build\` first.`);
+    fail(`${path} not found. ${hint}`);
   }
-  return readFileSync(file);
-})();
+  return readFileSync(path);
+}
+
+// The viewer page, and the Run Report flyout script (told the viewer's name).
+const targets = [
+  { name: NAME, displayname: "Report Viewer", type: 1, path: file, content: read(file, "Run `npm run build` first.") },
+  {
+    name: MENU_NAME,
+    displayname: "Report Viewer - Run Report menu",
+    type: 3,
+    path: menuFile,
+    content: Buffer.from(
+      read(menuFile, "").toString("utf8").replace(/var VIEWER = "[^"]*";/, `var VIEWER = ${JSON.stringify(NAME)};`),
+      "utf8",
+    ),
+  },
+];
 
 const token = getToken();
-console.log(`Org:          ${ORG}`);
-console.log(`Web resource: ${NAME}`);
-console.log(`File:         ${file} (${html.length.toLocaleString()} bytes)`);
-
-const found = await call(token, "GET", `webresourceset?$select=webresourceid,name&$filter=name eq '${NAME.replace(/'/g, "''")}'`);
-let id = found.value?.[0]?.webresourceid;
-if (id) {
-  await call(token, "PATCH", `webresourceset(${id})`, { content: html.toString("base64") });
-  console.log("✔ Content updated");
-} else {
-  const created = await call(
-    token,
-    "POST",
-    "webresourceset",
-    { name: NAME, displayname: "Report Viewer", webresourcetype: 1, content: html.toString("base64") },
-    SOLUTION ? { "MSCRM.SolutionUniqueName": SOLUTION } : {},
-  );
-  id = /\(([0-9a-f-]{36})\)/i.exec(created.entityId ?? "")?.[1];
-  if (!id) fail("Web resource was created but its id was not returned.");
-  console.log(`✔ Created web resource${SOLUTION ? ` in solution ${SOLUTION}` : ""}`);
+console.log(`Org: ${ORG}`);
+const ids = [];
+for (const t of targets) {
+  console.log(`\n${t.name}  <-  ${t.path} (${t.content.length.toLocaleString()} bytes)`);
+  const found = await call(token, "GET", `webresourceset?$select=webresourceid,name&$filter=name eq '${t.name.replace(/'/g, "''")}'`);
+  let id = found.value?.[0]?.webresourceid;
+  if (id) {
+    await call(token, "PATCH", `webresourceset(${id})`, { content: t.content.toString("base64") });
+    console.log("✔ Content updated");
+  } else {
+    const created = await call(
+      token,
+      "POST",
+      "webresourceset",
+      { name: t.name, displayname: t.displayname, webresourcetype: t.type, content: t.content.toString("base64") },
+      SOLUTION ? { "MSCRM.SolutionUniqueName": SOLUTION } : {},
+    );
+    id = /\(([0-9a-f-]{36})\)/i.exec(created.entityId ?? "")?.[1];
+    if (!id) fail("Web resource was created but its id was not returned.");
+    console.log(`✔ Created${SOLUTION ? ` in solution ${SOLUTION}` : ""}`);
+  }
+  ids.push(id);
 }
 
 await call(token, "POST", "PublishXml", {
-  ParameterXml: `<importexportxml><webresources><webresource>{${id}}</webresource></webresources></importexportxml>`,
+  ParameterXml: `<importexportxml><webresources>${ids.map((id) => `<webresource>{${id}}</webresource>`).join("")}</webresources></importexportxml>`,
 });
-console.log("✔ Published.");
+console.log("\n✔ Published.");
 console.log(`  Open a report: ${ORG}/WebResources/${NAME}?id=<reportid>&action=run`);
