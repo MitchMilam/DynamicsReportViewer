@@ -22,6 +22,10 @@ export interface RecordContext {
   context: string; // records | default
   entity?: string; // logical name of recordstype
   entityDisplayName?: string;
+  /** Singular table name, e.g. "Quote". */
+  entityLabel?: string;
+  /** Primary name of the record when exactly one record is selected. */
+  recordName?: string;
   ids: string[];
 }
 
@@ -83,7 +87,16 @@ export class DataverseSource implements ReportSource {
   async resolveRecordContext(recordsType: string | null, context: string, ids: string[]): Promise<RecordContext> {
     if (!recordsType || context !== "records" || !ids.length) return { context: "default", ids: [] };
     const meta = /^\d+$/.test(recordsType) ? await this.dv.entityMetaByTypeCode(parseInt(recordsType, 10)) : await this.dv.entityMeta(recordsType);
-    return { context: "records", entity: meta.logicalName, entityDisplayName: meta.displayCollectionName, ids };
+    let recordName: string | undefined;
+    if (ids.length === 1 && meta.primaryName) {
+      try {
+        const r = await this.dv.get(`${meta.entitySetName}(${ids[0]})?$select=${meta.primaryName}`);
+        recordName = r?.[meta.primaryName] ?? undefined;
+      } catch {
+        /* no read access or deleted: fall back to the report name */
+      }
+    }
+    return { context: "records", entity: meta.logicalName, entityDisplayName: meta.displayCollectionName, entityLabel: meta.displayName, recordName, ids };
   }
 
   async runDataSet(ds: DataSetDef, provider: DataSourceDef | undefined, params: Record<string, unknown>, report: ReportRecord, rc: RecordContext) {
@@ -132,7 +145,14 @@ export class SampleSource implements ReportSource {
   }
 
   async resolveRecordContext(recordsType: string | null, context: string, ids: string[]): Promise<RecordContext> {
-    return { context: ids.length ? "records" : context, entity: recordsType ?? undefined, ids };
+    const isQuote = recordsType === "1084" || recordsType?.toLowerCase() === "quote";
+    return {
+      context: ids.length ? "records" : context,
+      entity: recordsType ?? undefined,
+      entityLabel: isQuote ? "Quote" : recordsType ?? undefined,
+      recordName: ids.length === 1 ? "Sample Quote 1001" : undefined,
+      ids,
+    };
   }
 
   async runDataSet(ds: DataSetDef, _provider: DataSourceDef | undefined, params: Record<string, unknown>, _report: ReportRecord, rc: RecordContext) {

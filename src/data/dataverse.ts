@@ -96,14 +96,14 @@ export class Dataverse {
     const key = logicalName.toLowerCase();
     let p = this.metaCache.get(key);
     if (!p) {
-      p = this.get(`EntityDefinitions(LogicalName='${encodeURIComponent(key)}')?$select=LogicalName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,DisplayCollectionName`).then(toMeta);
+      p = this.get(`EntityDefinitions(LogicalName='${encodeURIComponent(key)}')?$select=LogicalName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,DisplayName,DisplayCollectionName`).then(toMeta);
       this.metaCache.set(key, p);
     }
     return p;
   }
 
   async entityMetaByTypeCode(code: number): Promise<EntityMeta> {
-    const r = await this.get(`EntityDefinitions?$select=LogicalName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,DisplayCollectionName&$filter=ObjectTypeCode eq ${code}`);
+    const r = await this.get(`EntityDefinitions?$select=LogicalName,EntitySetName,PrimaryIdAttribute,PrimaryNameAttribute,ObjectTypeCode,DisplayName,DisplayCollectionName&$filter=ObjectTypeCode eq ${code}`);
     const e = r?.value?.[0];
     if (!e) throw new Error(`No table has the type code ${code}.`);
     const meta = toMeta(e);
@@ -154,6 +154,7 @@ export interface EntityMeta {
   primaryId: string;
   primaryName: string;
   typeCode: number;
+  displayName: string;
   displayCollectionName: string;
 }
 
@@ -164,6 +165,7 @@ function toMeta(e: any): EntityMeta {
     primaryId: e.PrimaryIdAttribute,
     primaryName: e.PrimaryNameAttribute,
     typeCode: e.ObjectTypeCode,
+    displayName: e.DisplayName?.UserLocalizedLabel?.Label ?? e.LogicalName,
     displayCollectionName: e.DisplayCollectionName?.UserLocalizedLabel?.Label ?? e.LogicalName,
   };
 }

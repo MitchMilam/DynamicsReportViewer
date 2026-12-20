@@ -6,9 +6,9 @@ It is a React page deployed as **one HTML web resource**. It:
 - reads the report's `.rdl` (the `report` table's `bodytext`) through the Dataverse Web API, using the signed-in user's session, so no extra credentials and the user's own security roles apply;
 - runs the report's FetchXML datasets with the same prefiltering as Dynamics: selected records (`context=records`) or the report's default filter;
 - renders the report with the formatting in the RDL: page size and margins, page header and footer, textboxes with rich runs, tables, matrices, lists, rectangles, lines, embedded and external images, charts, borders, colors, fonts, number and date formats, visibility and toggles, page breaks, and repeating table headers;
-- offers the useful parts of the SSRS toolbar: **Save as PDF**, Print, Excel/CSV/HTML export, page navigation, an "all pages" scrolling view, zoom (page width, whole page, 50 to 200%), Find, Refresh, a Parameters panel, drillthrough links, bookmarks, and show/hide toggles.
+- offers the useful parts of the SSRS toolbar: **Save as PDF**, Print, Excel/CSV/HTML export, all pages in one scrolling view with page navigation, zoom (page width, whole page, 50 to 200%), Find, Refresh, a Parameters panel, drillthrough links, bookmarks, and show/hide toggles.
 
-The PDF is a vector PDF built in the browser (jsPDF). Text stays selectable and links stay clickable.
+The PDF is a vector PDF built in the browser (jsPDF). Text stays selectable and links stay clickable. When the report runs against one record, exported files are named after it, such as `Quote-<quote name>.pdf`. Otherwise they use the report name.
 
 ## Opening a report
 
