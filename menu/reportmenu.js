@@ -6,7 +6,7 @@
  * lists, for the grid button). Picking one opens the report viewer web
  * resource with the selected record id(s), using viewer.aspx's parameters.
  *
- * Ribbon wiring (see launcher/README.md):
+ * Ribbon wiring (see button-package/README.md):
  *   FlyoutAnchor  PopulateDynamically="true"  PopulateQueryCommand -> ReportViewerMenu.populate
  *   menu buttons  Command -> ReportViewerMenu.run
  */
@@ -14,7 +14,7 @@ var ReportViewerMenu = (function () {
   "use strict";
 
   /** Name of the report viewer HTML web resource. Change if you deployed it under another name. */
-  var VIEWER = "new_reportviewer.html";
+  var VIEWER = "m3_reportviewer.html";
 
   // Report visibility codes on the reportvisibility table.
   var VISIBILITY = { form: 2, grid: 3 };

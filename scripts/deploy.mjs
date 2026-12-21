@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Uploads dist/index.html (the report viewer page) and launcher/reportmenu.js
+// Uploads dist/index.html (the report viewer page) and menu/reportmenu.js
 // (the Run Report flyout script) as web resources and publishes them. Missing
 // web resources are created on the first run.
 //
@@ -11,8 +11,8 @@
 //
 // Config (env vars override the defaults below):
 //   DATAVERSE_URL           https://yourorg.crm.dynamics.com
-//   WEBRESOURCE_NAME        new_reportviewer.html   (use your publisher prefix)
-//   MENU_WEBRESOURCE_NAME   new_reportmenu.js       (the Run Report flyout script)
+//   WEBRESOURCE_NAME        m3_reportviewer.html   (the m3 solution's name)
+//   MENU_WEBRESOURCE_NAME   m3_reportmenu.js       (the Run Report flyout script)
 //   SOLUTION                unique name of a solution to add a NEW web resource to (optional)
 import { execSync } from "node:child_process";
 import { readFileSync, statSync } from "node:fs";
@@ -20,13 +20,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ORG = (process.env.DATAVERSE_URL ?? "https://yourorg.crm.dynamics.com").replace(/\/+$/, "");
-const NAME = process.env.WEBRESOURCE_NAME ?? "new_reportviewer.html";
-const MENU_NAME = process.env.MENU_WEBRESOURCE_NAME ?? "new_reportmenu.js";
+const NAME = process.env.WEBRESOURCE_NAME ?? "m3_reportviewer.html";
+const MENU_NAME = process.env.MENU_WEBRESOURCE_NAME ?? "m3_reportmenu.js";
 const SOLUTION = process.env.SOLUTION;
 const API = `${ORG}/api/data/v9.2`;
 const here = dirname(fileURLToPath(import.meta.url));
 const file = resolve(here, "..", "dist", "index.html");
-const menuFile = resolve(here, "..", "launcher", "reportmenu.js");
+const menuFile = resolve(here, "..", "menu", "reportmenu.js");
 
 function fail(msg) {
   console.error(`\n✖ ${msg}`);
