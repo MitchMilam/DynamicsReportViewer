@@ -49,7 +49,7 @@ var ReportViewerMenu = (function () {
    * shown on forms or lists (its "Display In"). Users only get reports they
    * can read.
    */
-  function reportsUrl(entityName, mode) {
+  function reportsUrl(typeCode, mode) {
     var fetch =
       '<fetch distinct="true">' +
       '<entity name="report">' +
@@ -57,13 +57,40 @@ var ReportViewerMenu = (function () {
       '<order attribute="name"/>' +
       '<filter><condition attribute="parentreportid" operator="null"/></filter>' +
       '<link-entity name="reportentity" from="reportid" to="reportid">' +
-      '<filter><condition attribute="objecttypecode" operator="eq" value="' + xml(entityName) + '"/></filter>' +
+      '<filter><condition attribute="objecttypecode" operator="eq" value="' + xml(typeCode) + '"/></filter>' +
       "</link-entity>" +
       '<link-entity name="reportvisibility" from="reportid" to="reportid">' +
       '<filter><condition attribute="visibilitycode" operator="eq" value="' + VISIBILITY[modeOf(mode)] + '"/></filter>' +
       "</link-entity>" +
       "</entity></fetch>";
-    return Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/reports?fetchXml=" + encodeURIComponent(fetch);
+    return apiUrl() + "reports?fetchXml=" + encodeURIComponent(fetch);
+  }
+
+  function apiUrl() {
+    return Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/";
+  }
+
+  // reportentity.objecttypecode is the table's number (quote = 1084), not its name.
+  var typeCodes = {};
+  function typeCodeUrl(entityName) {
+    return apiUrl() + "EntityDefinitions(LogicalName='" + encodeURIComponent(entityName) + "')?$select=ObjectTypeCode";
+  }
+  function getJson(url, async, done, fail) {
+    var req = new XMLHttpRequest();
+    req.open("GET", url, async);
+    setHeaders(req);
+    function finish() {
+      if (req.status !== 200) return fail(new Error("Request failed (" + req.status + "): " + req.responseText));
+      done(JSON.parse(req.responseText));
+    }
+    if (async) {
+      req.onload = finish;
+      req.onerror = function () { fail(new Error("Request failed")); };
+      req.send();
+    } else {
+      req.send();
+      finish();
+    }
   }
 
   function setHeaders(req) {
@@ -77,16 +104,17 @@ var ReportViewerMenu = (function () {
     var key = entityName + "|" + modeOf(mode);
     if (cache[key]) return Promise.resolve(cache[key]);
     return new Promise(function (resolve, reject) {
-      var req = new XMLHttpRequest();
-      req.open("GET", reportsUrl(entityName, mode), true);
-      setHeaders(req);
-      req.onload = function () {
-        if (req.status !== 200) return reject(new Error("Could not load reports (" + req.status + ")"));
-        cache[key] = JSON.parse(req.responseText).value || [];
-        resolve(cache[key]);
-      };
-      req.onerror = function () { reject(new Error("Could not load reports")); };
-      req.send();
+      function withCode(code) {
+        getJson(reportsUrl(code, mode), true, function (r) {
+          cache[key] = r.value || [];
+          resolve(cache[key]);
+        }, reject);
+      }
+      if (typeCodes[entityName] != null) return withCode(typeCodes[entityName]);
+      getJson(typeCodeUrl(entityName), true, function (r) {
+        typeCodes[entityName] = r.ObjectTypeCode;
+        withCode(r.ObjectTypeCode);
+      }, reject);
     });
   }
 
@@ -97,12 +125,11 @@ var ReportViewerMenu = (function () {
   function loadSync(entityName, mode) {
     var key = entityName + "|" + modeOf(mode);
     if (cache[key]) return cache[key];
-    var req = new XMLHttpRequest();
-    req.open("GET", reportsUrl(entityName, mode), false);
-    setHeaders(req);
-    req.send();
-    if (req.status !== 200) throw new Error("Could not load reports (" + req.status + "): " + req.responseText);
-    cache[key] = JSON.parse(req.responseText).value || [];
+    function fail(e) { throw e; }
+    if (typeCodes[entityName] == null) {
+      getJson(typeCodeUrl(entityName), false, function (r) { typeCodes[entityName] = r.ObjectTypeCode; }, fail);
+    }
+    getJson(reportsUrl(typeCodes[entityName], mode), false, function (r) { cache[key] = r.value || []; }, fail);
     return cache[key];
   }
 

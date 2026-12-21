@@ -1,7 +1,7 @@
 {
   "name": "dynamics-report-viewer",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Replacement for the Dynamics 365 SSRS report viewer (crmreports/viewer/viewer.aspx). React page deployed as a Dynamics 365 HTML web resource that renders the report's RDL in the browser.",
   "type": "module",
   "scripts": {
