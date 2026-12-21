@@ -120,21 +120,6 @@ var ReportViewerMenu = (function () {
   }
 
   /**
-   * Sync load (the classic ribbon's populate command must answer
-   * synchronously). Normally the enable rule has already filled the cache.
-   */
-  function loadSync(entityName, mode) {
-    var key = entityName + "|" + modeOf(mode);
-    if (cache[key]) return cache[key];
-    function fail(e) { throw e; }
-    if (typeCodes[entityName] == null) {
-      getJson(typeCodeUrl(entityName), false, function (r) { typeCodes[entityName] = r.ObjectTypeCode; }, fail);
-    }
-    getJson(reportsUrl(typeCodes[entityName], mode), false, function (r) { cache[key] = r.value || []; }, fail);
-    return cache[key];
-  }
-
-  /**
    * Enable rule: true when the table has at least one report for this
    * location. Returns a Promise (supported by Unified Interface custom rules).
    * Ribbon parameters: PrimaryEntityTypeName (form) or SelectedEntityTypeName (grid), StringParameter "form" | "grid".
@@ -151,27 +136,53 @@ var ReportViewerMenu = (function () {
    * PopulateQueryCommand handler.
    * Ribbon parameters: CommandProperties, PrimaryEntityTypeName (form) or SelectedEntityTypeName (grid),
    * StringParameter "form" | "grid".
+   *
+   * Unified Interface doesn't take menu XML here: it takes a menu object (or a
+   * Promise of one) whose ids carry the "<table>|NoRelationship|<Form or
+   * HomePageGrid>|" prefix. This is the shape Microsoft's own Create PDF
+   * flyout builds (Sales/CommandBarActions/SalesCommandBarActions.js).
    */
   function populate(commandProperties, entityName, mode) {
-    var command = RUN_COMMAND[modeOf(mode)];
-    var buttons = "";
-    try {
-      lastReports = loadSync(entityName, mode);
-      for (var i = 0; i < lastReports.length; i++) {
-        buttons +=
-          '<Button Id="m3.ApplicationRibbon.RunReport.Report.' + i + '" Command="' + command + '" Sequence="' + (i + 1) * 10 + '"' +
-          ' LabelText="' + xml(lastReports[i].name) + '" ToolTipTitle="' + xml(lastReports[i].name) + '"/>';
-      }
-    } catch (e) {
-      lastReports = [];
+    var m = modeOf(mode);
+    var source = (commandProperties && commandProperties.SourceControlId) || "";
+    var prefix = source.indexOf("|") >= 0
+      ? source.substring(0, source.lastIndexOf("|") + 1)
+      : entityName + "|NoRelationship|" + (m === "grid" ? "HomePageGrid" : "Form") + "|";
+    var command = prefix + RUN_COMMAND[m];
+    var base = prefix + "m3.ApplicationRibbon.RunReport";
+
+    function button(id, label, i) {
+      return {
+        ControlType: "Button",
+        Id: base + "." + id,
+        Command: command,
+        Sequence: String((i + 1) * 10),
+        LabelText: label,
+        Alt: label,
+        ToolTipDescription: label,
+        ModernImage: "Report",
+      };
+    }
+    function menu(reports) {
+      lastReports = reports;
+      var items = [];
+      for (var i = 0; i < reports.length; i++) items.push(button("Report." + i, reports[i].name, i));
+      if (!items.length) items.push(button("None", "No reports available", 0));
+      return {
+        Id: base + ".Menu",
+        MenuSection: [{
+          Id: base + ".Section",
+          Sequence: 10,
+          DisplayMode: 6,
+          Item: { Id: base + ".Controls", Items: items },
+        }],
+      };
+    }
+
+    commandProperties.PopulationXML = loadAsync(entityName, m).then(menu, function (e) {
       console.error(e);
-    }
-    if (!buttons) {
-      buttons = '<Button Id="m3.ApplicationRibbon.RunReport.None" Command="' + command + '" Sequence="10" LabelText="No reports available"/>';
-    }
-    commandProperties.PopulationXML =
-      '<Menu Id="m3.ApplicationRibbon.RunReport.Menu"><MenuSection Id="m3.ApplicationRibbon.RunReport.Section" Sequence="10" DisplayMode="Menu16">' +
-      '<Controls Id="m3.ApplicationRibbon.RunReport.Controls">' + buttons + "</Controls></MenuSection></Menu>";
+      return menu([]);
+    });
   }
 
   /**

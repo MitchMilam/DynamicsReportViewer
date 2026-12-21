@@ -32,7 +32,7 @@ To remove everything, delete the **Report Viewer** solution.
 
 ## Notes
 
-- The menu loads its list with a synchronous call, because the classic ribbon requires one. The enable rule has usually loaded and cached the list already, so opening the menu is normally instant.
+- Unified Interface fills the flyout from a menu object (or a Promise of one), not from menu XML, the same way Microsoft's Create PDF flyout does. The menu reuses the report list the enable rule already loaded, so it usually opens instantly.
 - The modern command designer can't fill a menu at run time, so this is a classic ribbon button. It still shows on the modern command bar.
 - An unsaved new record has no id, so the form button stays hidden until the record is saved.
 - All ids start with `m3.ApplicationRibbon.RunReport`. The report items the script builds use the flyout's own command (`...RunReport.Form` / `...RunReport.Grid`), because Unified Interface only runs commands that a control on the bar references. Keep those ids in step with `RUN_COMMAND` in the script.
