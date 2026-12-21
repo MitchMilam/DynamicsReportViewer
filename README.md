@@ -32,7 +32,7 @@ When the page is opened through `Xrm.Navigation.openWebResource` / `navigateTo`,
 
 ### Replacing the built-in "Run Report" button
 
-Dynamics' own Run Report button always opens `viewer.aspx`. [`button-package/`](button-package/README.md) has a replacement: a dynamic flyout that lists the reports for the current table and opens them in this viewer, plus ready-made ribbon XML for Quote.
+Dynamics' own Run Report button always opens `viewer.aspx`. [`button-package/`](button-package/README.md) has a replacement: a dynamic flyout that lists the reports for the current table and opens them in this viewer, plus a script that adds it to any table while keeping the buttons already there.
 
 ## Development
 
@@ -58,7 +58,7 @@ Then open `http://localhost:5173/?id=<reportid>&context=records&recordstype=1084
 The project ships as two separate pieces:
 
 1. **The solution** (`M3ReportViewer`, publisher **Mitch Milam**, prefix `m3`). It contains only two web resources: `m3_reportviewer.html` (the viewer) and `m3_reportmenu.js` (the script behind the Run Report button). Importing it adds no buttons and changes nothing else.
-2. **The button package** (`button-package/`). It has the ribbon XML and instructions that people add to the tables they choose. Each org decides where the button goes.
+2. **The button package** (`button-package/`). It has the ribbon XML, a PowerShell script that merges the button into a table's existing ribbon (other buttons are kept), and instructions. People add it to the tables they choose. Each org decides where the button goes.
 
 ```powershell
 npm run package
@@ -97,7 +97,7 @@ npm run release          # test + build + upload + publish
 | `src/export`  | PDF, Excel, CSV and HTML exports |
 | `src/ui`      | Parameters panel |
 | `menu`        | `reportmenu.js`, the script behind the Run Report flyout (part of the solution) |
-| `button-package` | Ribbon XML and install steps for the button (shipped separately) |
+| `button-package` | The button's ribbon XML, the merge script, and install steps (shipped separately) |
 | `scripts`     | `package.mjs` builds the solution and button zips; `deploy.mjs` pushes to a dev org |
 
 ## Known limitations
