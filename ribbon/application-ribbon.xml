@@ -13,16 +13,16 @@
 -->
 <RibbonDiffXml>
   <CustomActions>
-    <!-- Form command bar -->
-    <CustomAction Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form.CustomAction" Location="Mscrm.Form.{!EntityLogicalName}.MainTab.Save.Controls._children" Sequence="910">
+    <!-- Form command bar: last group (Export Data), after the built-in Run Report -->
+    <CustomAction Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form.CustomAction" Location="Mscrm.Form.{!EntityLogicalName}.MainTab.ExportData.Controls._children" Sequence="910">
       <CommandUIDefinition>
-        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form" Command="m3.ApplicationRibbon.RunReport.Anchor.Form" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Form" Sequence="910" TemplateAlias="o1" />
+        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form" Command="m3.ApplicationRibbon.RunReport.Form" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Form" Sequence="910" TemplateAlias="o1" />
       </CommandUIDefinition>
     </CustomAction>
     <!-- Main grid command bar -->
     <CustomAction Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Grid.CustomAction" Location="Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ExportData.Controls._children" Sequence="910">
       <CommandUIDefinition>
-        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Grid" Command="m3.ApplicationRibbon.RunReport.Anchor.Grid" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Grid" Sequence="910" TemplateAlias="o1" />
+        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Grid" Command="m3.ApplicationRibbon.RunReport.Grid" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Grid" Sequence="910" TemplateAlias="o1" />
       </CommandUIDefinition>
     </CustomAction>
   </CustomActions>
@@ -30,22 +30,41 @@
     <RibbonTemplates Id="Mscrm.Templates" />
   </Templates>
   <CommandDefinitions>
-    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Anchor.Form">
+    <!--
+      The flyout and the report items the script builds share one command, as
+      Adobe Sign does: Unified Interface only loads commands that a control on
+      the bar references, so a separate item command would never run. Opening
+      the flyout doesn't run the action; run() acts only on a report item.
+    -->
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Form">
       <EnableRules>
         <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Form" />
       </EnableRules>
       <DisplayRules>
         <DisplayRule Id="m3.ApplicationRibbon.RunReport.ExistingRecord" />
       </DisplayRules>
-      <Actions />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="PrimaryEntityTypeName" />
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
     </CommandDefinition>
-    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Anchor.Grid">
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Grid">
       <EnableRules>
         <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Grid" />
         <EnableRule Id="m3.ApplicationRibbon.RunReport.SelectionAtLeastOne" />
       </EnableRules>
       <DisplayRules />
-      <Actions />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="SelectedEntityTypeName" />
+          <StringParameter Value="" />
+          <CrmParameter Value="SelectedControlSelectedItemIds" />
+        </JavaScriptFunction>
+      </Actions>
     </CommandDefinition>
     <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Populate.Form">
       <EnableRules />
@@ -66,30 +85,6 @@
           <CrmParameter Value="CommandProperties" />
           <CrmParameter Value="SelectedEntityTypeName" />
           <StringParameter Value="grid" />
-        </JavaScriptFunction>
-      </Actions>
-    </CommandDefinition>
-    <!-- The menu items the script builds point at these two ids -->
-    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Run.Form">
-      <EnableRules />
-      <DisplayRules />
-      <Actions>
-        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
-          <CrmParameter Value="CommandProperties" />
-          <CrmParameter Value="PrimaryEntityTypeName" />
-          <CrmParameter Value="PrimaryControl" />
-        </JavaScriptFunction>
-      </Actions>
-    </CommandDefinition>
-    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Run.Grid">
-      <EnableRules />
-      <DisplayRules />
-      <Actions>
-        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
-          <CrmParameter Value="CommandProperties" />
-          <CrmParameter Value="SelectedEntityTypeName" />
-          <StringParameter Value="" />
-          <CrmParameter Value="SelectedControlSelectedItemIds" />
         </JavaScriptFunction>
       </Actions>
     </CommandDefinition>

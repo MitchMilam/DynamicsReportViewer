@@ -12,7 +12,7 @@
  * Ribbon wiring (ribbon/application-ribbon.xml):
  *   enable rule   CustomRule -> ReportViewerMenu.hasReports   (async)
  *   FlyoutAnchor  PopulateQueryCommand -> ReportViewerMenu.populate
- *   menu buttons  Command "m3.ApplicationRibbon.RunReport.Run.Form" / ".Grid" -> ReportViewerMenu.run
+ *   menu buttons  Command "m3.ApplicationRibbon.RunReport.Form" / ".Grid" (same as the flyout) -> ReportViewerMenu.run
  */
 var ReportViewerMenu = (function () {
   "use strict";
@@ -24,7 +24,8 @@ var ReportViewerMenu = (function () {
   var VISIBILITY = { form: 2, grid: 3 };
 
   // Command ids of the menu items: must match the ribbon definition.
-  var RUN_COMMAND = { form: "m3.ApplicationRibbon.RunReport.Run.Form", grid: "m3.ApplicationRibbon.RunReport.Run.Grid" };
+  // (the flyout's own command: Unified Interface only runs commands a control on the bar uses)
+  var RUN_COMMAND = { form: "m3.ApplicationRibbon.RunReport.Form", grid: "m3.ApplicationRibbon.RunReport.Grid" };
 
   // Reports per "table|mode", loaded once per page.
   var cache = {};

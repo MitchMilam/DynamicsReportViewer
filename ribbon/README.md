@@ -13,7 +13,7 @@ Picking a report opens the viewer with the record id, or with the selected ids o
 
 It follows the same design as Adobe Sign and signNow:
 
-- **One definition on the Application Ribbon.** The `{!EntityLogicalName}` placeholder puts the button on every table's form (Save group) and main grid (Export Data group). No table's own ribbon is touched, so existing buttons (other vendors' or your own) can't be lost.
+- **One definition on the Application Ribbon.** The `{!EntityLogicalName}` placeholder puts the button on every table's form and main grid, in the last group (Export Data) right after the built-in Run Report. No table's own ribbon is touched, so existing buttons (other vendors' or your own) can't be lost.
 - **An enable rule decides where it's active.** `ReportViewerMenu.hasReports` runs an async query for each table and turns the button off where the table has no reports for that location. On forms, the button also stays hidden on unsaved new records.
 - **It ships inside the managed `M3ReportViewer` solution,** together with the viewer and its script. A managed solution is a separate layer, so importing it adds to the Application Ribbon instead of replacing other customizations there. Uninstalling the solution removes the button cleanly.
 
@@ -35,4 +35,4 @@ To remove everything, delete the **Report Viewer** solution.
 - The menu loads its list with a synchronous call, because the classic ribbon requires one. The enable rule has usually loaded and cached the list already, so opening the menu is normally instant.
 - The modern command designer can't fill a menu at run time, so this is a classic ribbon button. It still shows on the modern command bar.
 - An unsaved new record has no id, so the form button stays hidden until the record is saved.
-- All ids start with `m3.ApplicationRibbon.RunReport`. The script's menu items point at the `...RunReport.Run.Form` and `...RunReport.Run.Grid` commands, so keep those ids as they are.
+- All ids start with `m3.ApplicationRibbon.RunReport`. The report items the script builds use the flyout's own command (`...RunReport.Form` / `...RunReport.Grid`), because Unified Interface only runs commands that a control on the bar references. Keep those ids in step with `RUN_COMMAND` in the script.
