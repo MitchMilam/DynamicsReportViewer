@@ -10,6 +10,13 @@ It is a React page deployed as **one HTML web resource**. It:
 
 The PDF is a vector PDF built in the browser (jsPDF). Text stays selectable and links stay clickable. When the report runs against one record, exported files are named after it, such as `Quote-<quote name>.pdf`. Otherwise they use the report name.
 
+## Download
+
+Get the latest solution from the [Releases page](https://github.com/MitchMilam/DynamicsReportViewer/releases/latest):
+
+- **`M3ReportViewer_<version>_managed.zip`**: import this one (Power Apps > Solutions > Import). It contains the viewer and the **Run Report (new)** button.
+- `M3ReportViewer_<version>.zip`: an unmanaged copy, for development orgs only.
+
 ## Opening a report
 
 The page takes the same query string as `viewer.aspx`:
@@ -68,6 +75,12 @@ npm run package
 ```
 
 This builds `out/M3ReportViewer_<version>_managed.zip`, the file to install, and `out/M3ReportViewer_<version>.zip`, an unmanaged copy for a dev org. The version comes from `package.json`. Bump it before each release so that imports upgrade the solution. The web resource ids are fixed, so each new import updates the same records.
+
+To publish a release for download, bump the version, run `npm run package`, then upload the zips (replace 1.0.0 with the new version):
+
+```powershell
+gh release create v1.0.0 out/M3ReportViewer_1_0_0_0_managed.zip out/M3ReportViewer_1_0_0_0.zip --title "Report Viewer 1.0.0" --notes "What changed"
+```
 
 The publisher's unique name is `MitchMilam` and its option value prefix is `33833`. If an org already has your publisher under another unique name, change `PUBLISHER` in `scripts/package.mjs` to match it, or the import creates a second publisher.
 
