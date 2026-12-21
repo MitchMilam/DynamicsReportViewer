@@ -9,7 +9,7 @@
  * The button lives on the Application Ribbon (every table), so an enable rule
  * (hasReports) turns it off on tables that have no reports for that location.
  *
- * Ribbon wiring (button-package/application-ribbon.xml):
+ * Ribbon wiring (ribbon/application-ribbon.xml):
  *   enable rule   CustomRule -> ReportViewerMenu.hasReports   (async)
  *   FlyoutAnchor  PopulateQueryCommand -> ReportViewerMenu.populate
  *   menu buttons  Command "m3.ApplicationRibbon.RunReport.Run.Form" / ".Grid" -> ReportViewerMenu.run

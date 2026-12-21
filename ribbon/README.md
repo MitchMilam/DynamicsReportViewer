@@ -1,4 +1,4 @@
-# Run Report (new) button
+# Run Report (new) button (Application Ribbon)
 
 Adds a **Run Report (new)** button that opens reports in the new report viewer. Like the built-in Run Report button, it builds its menu when it opens. It lists the reports that are:
 
@@ -15,21 +15,20 @@ It follows the same design as Adobe Sign and signNow:
 
 - **One definition on the Application Ribbon.** The `{!EntityLogicalName}` placeholder puts the button on every table's form (Save group) and main grid (Export Data group). No table's own ribbon is touched, so existing buttons (other vendors' or your own) can't be lost.
 - **An enable rule decides where it's active.** `ReportViewerMenu.hasReports` runs an async query for each table and turns the button off where the table has no reports for that location. On forms, the button also stays hidden on unsaved new records.
-- **It ships as its own managed solution,** `M3RunReportButton`. A managed solution is a separate layer, so importing it adds to the Application Ribbon instead of replacing other customizations there. Uninstalling it removes the button cleanly.
+- **It ships inside the managed `M3ReportViewer` solution,** together with the viewer and its script. A managed solution is a separate layer, so importing it adds to the Application Ribbon instead of replacing other customizations there. Uninstalling the solution removes the button cleanly.
 
 | File | What it is |
 |------|------------|
-| `application-ribbon.xml` | The ribbon definition. `npm run package` puts it into the `M3RunReportButton` solution |
+| `application-ribbon.xml` | The ribbon definition. `npm run package` puts it into the `M3ReportViewer` solution |
 
 ## Installing
 
-1. Install **`M3ReportViewer_<version>.zip`** first. It holds the viewer page and the `m3_reportmenu.js` script the button calls.
-2. Install **`M3RunReportButton_<version>_managed.zip`** (Solutions > Import).
-3. Refresh the browser. **Run Report (new)** appears on forms and main grids of tables that have reports.
+1. Import **`M3ReportViewer_<version>_managed.zip`** (Solutions > Import). It contains the viewer page, the `m3_reportmenu.js` script and this button.
+2. Refresh the browser. **Run Report (new)** appears on the forms and main grids of tables that have reports.
 
-To remove the button, delete the **Run Report (new) button** solution. To remove everything, also delete **Report Viewer**.
+To remove everything, delete the **Report Viewer** solution.
 
-`M3RunReportButton_<version>.zip` is the same solution, unmanaged, for a development org. Don't import an unmanaged copy into an org whose Application Ribbon someone has customized: an unmanaged import replaces that org's unmanaged Application Ribbon customizations.
+`M3ReportViewer_<version>.zip` is the same solution, unmanaged, for a development org. Don't import an unmanaged copy into an org whose Application Ribbon someone has customized. An unmanaged import replaces that org's unmanaged Application Ribbon customizations.
 
 ## Notes
 

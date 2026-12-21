@@ -7,9 +7,9 @@
   An enable rule (ReportViewerMenu.hasReports) turns the button off on tables
   that have no reports for that location.
 
-  scripts/package.mjs puts this into the M3RunReportButton solution. Every id
+  scripts/package.mjs puts this into the M3ReportViewer solution. Every id
   starts with "m3.ApplicationRibbon.RunReport".
-  Needs the M3ReportViewer solution (m3_reportmenu.js, m3_reportviewer.html).
+  It calls m3_reportmenu.js, which is in the same solution.
 -->
 <RibbonDiffXml>
   <CustomActions>
