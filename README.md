@@ -15,7 +15,7 @@ The PDF is a vector PDF built in the browser (jsPDF). Text stays selectable and 
 The page takes the same query string as `viewer.aspx`:
 
 ```
-https://<org>.crm.dynamics.com/WebResources/new_reportviewer.html?id={REPORT-GUID}&action=run&context=records&recordstype=1084&records={RECORD-GUID}&helpID=Quote.rdl
+https://<org>.crm.dynamics.com/WebResources/m3_reportviewer.html?id={REPORT-GUID}&action=run&context=records&recordstype=1084&records={RECORD-GUID}&helpID=Quote.rdl
 ```
 
 | Parameter     | Meaning |
@@ -32,7 +32,7 @@ When the page is opened through `Xrm.Navigation.openWebResource` / `navigateTo`,
 
 ### Replacing the built-in "Run Report" button
 
-Dynamics' own Run Report button always opens `viewer.aspx`. [`launcher/`](launcher/README.md) has a drop-in replacement: a dynamic flyout that lists the reports for the current table and opens them in this viewer, plus ready-made ribbon XML for Quote.
+Dynamics' own Run Report button always opens `viewer.aspx`. [`button-package/`](button-package/README.md) has a replacement: a dynamic flyout that lists the reports for the current table and opens them in this viewer, plus ready-made ribbon XML for Quote.
 
 ## Development
 
@@ -53,21 +53,38 @@ $env:DATAVERSE_URL = "https://westnet.crm.dynamics.com"; npm run dev
 
 Then open `http://localhost:5173/?id=<reportid>&context=records&recordstype=1084&records={<quoteid>}`.
 
-## Deploying
+## Shipping
+
+The project ships as two separate pieces:
+
+1. **The solution** (`M3ReportViewer`, publisher **Mitch Milam**, prefix `m3`). It contains only two web resources: `m3_reportviewer.html` (the viewer) and `m3_reportmenu.js` (the script behind the Run Report button). Importing it adds no buttons and changes nothing else.
+2. **The button package** (`button-package/`). It has the ribbon XML and instructions that people add to the tables they choose. Each org decides where the button goes.
+
+```powershell
+npm run package
+```
+
+This builds both into `out/`: `M3ReportViewer_<version>.zip`, to import in Power Apps (Solutions > Import), and `RunReportButton_<version>.zip`. The version comes from `package.json`. Bump it before each release so that imports upgrade the solution. The web resource ids are fixed, so each new import updates the same records.
+
+The publisher's unique name is `MitchMilam` and its option value prefix is `33833`. If an org already has your publisher under another unique name, change `PUBLISHER` in `scripts/package.mjs` to match it, or the import creates a second publisher.
+
+## Deploying to a dev org
+
+To push the current build straight into an org without importing a solution:
 
 ```powershell
 az login                 # once, as a user with System Customizer rights
 npm run release          # test + build + upload + publish
 ```
 
-`scripts/deploy.mjs` uploads `dist/index.html` and `launcher/reportmenu.js` and publishes them. It creates the web resources if they don't exist. Settings (environment variables):
+`scripts/deploy.mjs` uploads `dist/index.html` and `menu/reportmenu.js` and publishes them. It creates the web resources if they don't exist. Settings (environment variables):
 
 | Variable           | Default |
 |--------------------|---------|
 | `DATAVERSE_URL`    | `https://westnet.crm.dynamics.com` |
-| `WEBRESOURCE_NAME` | `new_reportviewer.html`. Use your publisher's prefix |
-| `MENU_WEBRESOURCE_NAME` | `new_reportmenu.js`, the Run Report flyout script |
-| `SOLUTION`         | Optional. The unique name of the solution a new web resource is added to |
+| `WEBRESOURCE_NAME` | `m3_reportviewer.html` |
+| `MENU_WEBRESOURCE_NAME` | `m3_reportmenu.js`, the Run Report flyout script |
+| `SOLUTION`         | Optional. The unique name of the solution a new web resource is added to, such as `M3ReportViewer` |
 
 ## Code map
 
@@ -79,6 +96,9 @@ npm run release          # test + build + upload + publish
 | `src/render`  | Evaluates the report into a tree, lays it out, paginates it, and renders it with React and SVG charts |
 | `src/export`  | PDF, Excel, CSV and HTML exports |
 | `src/ui`      | Parameters panel |
+| `menu`        | `reportmenu.js`, the script behind the Run Report flyout (part of the solution) |
+| `button-package` | Ribbon XML and install steps for the button (shipped separately) |
+| `scripts`     | `package.mjs` builds the solution and button zips; `deploy.mjs` pushes to a dev org |
 
 ## Known limitations
 

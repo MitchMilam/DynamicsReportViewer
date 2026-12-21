@@ -9,7 +9,7 @@
       subcomponents needed), replace the <RibbonDiffXml> of the quote entity in
       customizations.xml with this content, zip and import.
 
-  Replace "new_reportmenu.js" if you deployed the script under another name.
+  Needs the M3ReportViewer solution (m3_reportmenu.js, m3_reportviewer.html).
   For another table, replace "quote" in every Id and Location.
 -->
 <RibbonDiffXml>
@@ -50,7 +50,7 @@
       <EnableRules />
       <DisplayRules />
       <Actions>
-        <JavaScriptFunction Library="$webresource:new_reportmenu.js" FunctionName="ReportViewerMenu.populate">
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.populate">
           <CrmParameter Value="CommandProperties" />
           <CrmParameter Value="PrimaryEntityTypeName" />
           <StringParameter Value="form" />
@@ -61,7 +61,7 @@
       <EnableRules />
       <DisplayRules />
       <Actions>
-        <JavaScriptFunction Library="$webresource:new_reportmenu.js" FunctionName="ReportViewerMenu.populate">
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.populate">
           <CrmParameter Value="CommandProperties" />
           <CrmParameter Value="SelectedEntityTypeName" />
           <StringParameter Value="grid" />
@@ -73,7 +73,7 @@
       <EnableRules />
       <DisplayRules />
       <Actions>
-        <JavaScriptFunction Library="$webresource:new_reportmenu.js" FunctionName="ReportViewerMenu.run">
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
           <CrmParameter Value="CommandProperties" />
           <CrmParameter Value="PrimaryEntityTypeName" />
           <CrmParameter Value="PrimaryControl" />
@@ -84,7 +84,7 @@
       <EnableRules />
       <DisplayRules />
       <Actions>
-        <JavaScriptFunction Library="$webresource:new_reportmenu.js" FunctionName="ReportViewerMenu.run">
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
           <CrmParameter Value="CommandProperties" />
           <CrmParameter Value="SelectedEntityTypeName" />
           <StringParameter Value="" />

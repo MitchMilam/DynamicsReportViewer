@@ -9,10 +9,9 @@ Picking a report opens the report viewer with the record id, or with the selecte
 
 | File | What it is |
 |------|------------|
-| `reportmenu.js` | The script, deployed as the web resource `new_reportmenu.js` |
 | `quote-ribbon.xml` | Ribbon definition for Quote: form and main grid buttons, with the built-in Run Report buttons hidden |
 
-`npm run deploy` uploads `reportmenu.js` along with the viewer, and points it at the viewer's web resource name.
+**Install the Report Viewer solution (`M3ReportViewer`) first.** It provides the page (`m3_reportviewer.html`) and the script this button calls (`m3_reportmenu.js`). This package only adds the button, so you choose the tables it goes on and can test one table at a time.
 
 ## Why a classic ribbon button
 
@@ -30,7 +29,7 @@ The modern command designer can't fill a flyout at run time. Its menus are fixed
 
 Load a solution containing Quote, then:
 
-1. **Commands.** Add four commands, each with a JavaScript action in library `$webresource:new_reportmenu.js`:
+1. **Commands.** Add four commands, each with a JavaScript action in library `$webresource:m3_reportmenu.js`:
 
    | Command | Function | Parameters, in order |
    |---|---|---|
