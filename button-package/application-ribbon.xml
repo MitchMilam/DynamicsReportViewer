@@ -1,0 +1,134 @@
+<!--
+  "Run Report (new)" on the Application Ribbon, the way Adobe Sign and signNow
+  add their buttons: one definition with the {!EntityLogicalName} placeholder
+  shows on every table's form and main grid. The built-in Run Report button is
+  left alone.
+
+  An enable rule (ReportViewerMenu.hasReports) turns the button off on tables
+  that have no reports for that location.
+
+  scripts/package.mjs puts this into the M3RunReportButton solution. Every id
+  starts with "m3.ApplicationRibbon.RunReport".
+  Needs the M3ReportViewer solution (m3_reportmenu.js, m3_reportviewer.html).
+-->
+<RibbonDiffXml>
+  <CustomActions>
+    <!-- Form command bar -->
+    <CustomAction Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form.CustomAction" Location="Mscrm.Form.{!EntityLogicalName}.MainTab.Save.Controls._children" Sequence="910">
+      <CommandUIDefinition>
+        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Form" Command="m3.ApplicationRibbon.RunReport.Anchor.Form" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Form" Sequence="910" TemplateAlias="o1" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <!-- Main grid command bar -->
+    <CustomAction Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Grid.CustomAction" Location="Mscrm.HomepageGrid.{!EntityLogicalName}.MainTab.ExportData.Controls._children" Sequence="910">
+      <CommandUIDefinition>
+        <FlyoutAnchor Id="m3.ApplicationRibbon.{!EntityLogicalName}.RunReport.Grid" Command="m3.ApplicationRibbon.RunReport.Anchor.Grid" LabelText="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" Alt="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipTitle="$LocLabels:m3.ApplicationRibbon.RunReport.LabelText" ToolTipDescription="$LocLabels:m3.ApplicationRibbon.RunReport.ToolTipDescription" Image16by16="/_imgs/ribbon/runreport16.png" Image32by32="/_imgs/ribbon/runreport32.png" ModernImage="Report" PopulateDynamically="true" PopulateOnlyOnce="false" PopulateQueryCommand="m3.ApplicationRibbon.RunReport.Populate.Grid" Sequence="910" TemplateAlias="o1" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates" />
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Anchor.Form">
+      <EnableRules>
+        <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Form" />
+      </EnableRules>
+      <DisplayRules>
+        <DisplayRule Id="m3.ApplicationRibbon.RunReport.ExistingRecord" />
+      </DisplayRules>
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Anchor.Grid">
+      <EnableRules>
+        <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Grid" />
+        <EnableRule Id="m3.ApplicationRibbon.RunReport.SelectionAtLeastOne" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Populate.Form">
+      <EnableRules />
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.populate">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="PrimaryEntityTypeName" />
+          <StringParameter Value="form" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Populate.Grid">
+      <EnableRules />
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.populate">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="SelectedEntityTypeName" />
+          <StringParameter Value="grid" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <!-- The menu items the script builds point at these two ids -->
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Run.Form">
+      <EnableRules />
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="PrimaryEntityTypeName" />
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="m3.ApplicationRibbon.RunReport.Run.Grid">
+      <EnableRules />
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.run">
+          <CrmParameter Value="CommandProperties" />
+          <CrmParameter Value="SelectedEntityTypeName" />
+          <StringParameter Value="" />
+          <CrmParameter Value="SelectedControlSelectedItemIds" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules>
+      <DisplayRule Id="m3.ApplicationRibbon.RunReport.ExistingRecord">
+        <FormStateRule State="Create" InvertResult="true" />
+      </DisplayRule>
+    </DisplayRules>
+    <EnableRules>
+      <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Form">
+        <CustomRule Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.hasReports" Default="false">
+          <CrmParameter Value="PrimaryEntityTypeName" />
+          <StringParameter Value="form" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="m3.ApplicationRibbon.RunReport.HasReports.Grid">
+        <CustomRule Library="$webresource:m3_reportmenu.js" FunctionName="ReportViewerMenu.hasReports" Default="false">
+          <CrmParameter Value="SelectedEntityTypeName" />
+          <StringParameter Value="grid" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="m3.ApplicationRibbon.RunReport.SelectionAtLeastOne">
+        <SelectionCountRule AppliesTo="SelectedEntity" Minimum="1" />
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="m3.ApplicationRibbon.RunReport.LabelText">
+      <Titles>
+        <Title description="Run Report (new)" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="m3.ApplicationRibbon.RunReport.ToolTipDescription">
+      <Titles>
+        <Title description="Run a report in the new report viewer" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

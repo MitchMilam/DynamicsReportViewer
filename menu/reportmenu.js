@@ -1,26 +1,35 @@
 /*
- * Run Report flyout for the Dynamics Report Viewer.
+ * "Run Report (new)" flyout for the Dynamics Report Viewer.
  *
  * Works like the built-in "Run Report" button: the flyout lists the reports
  * that are related to the current table and marked to show on forms (or on
  * lists, for the grid button). Picking one opens the report viewer web
  * resource with the selected record id(s), using viewer.aspx's parameters.
  *
- * Ribbon wiring (see button-package/README.md):
- *   FlyoutAnchor  PopulateDynamically="true"  PopulateQueryCommand -> ReportViewerMenu.populate
- *   menu buttons  Command -> ReportViewerMenu.run
+ * The button lives on the Application Ribbon (every table), so an enable rule
+ * (hasReports) turns it off on tables that have no reports for that location.
+ *
+ * Ribbon wiring (button-package/application-ribbon.xml):
+ *   enable rule   CustomRule -> ReportViewerMenu.hasReports   (async)
+ *   FlyoutAnchor  PopulateQueryCommand -> ReportViewerMenu.populate
+ *   menu buttons  Command "m3.ApplicationRibbon.RunReport.Run.Form" / ".Grid" -> ReportViewerMenu.run
  */
 var ReportViewerMenu = (function () {
   "use strict";
 
-  /** Name of the report viewer HTML web resource. Change if you deployed it under another name. */
+  /** Name of the report viewer HTML web resource. */
   var VIEWER = "m3_reportviewer.html";
 
   // Report visibility codes on the reportvisibility table.
   var VISIBILITY = { form: 2, grid: 3 };
 
+  // Command ids of the menu items: must match the ribbon definition.
+  var RUN_COMMAND = { form: "m3.ApplicationRibbon.RunReport.Run.Form", grid: "m3.ApplicationRibbon.RunReport.Run.Grid" };
+
+  // Reports per "table|mode", loaded once per page.
+  var cache = {};
   // The flyout is rebuilt every time it opens; the last list is kept so the
-  // clicked button's id can be turned back into a report.
+  // clicked item's id can be turned back into a report.
   var lastReports = [];
 
   function xml(s) {
@@ -31,16 +40,16 @@ var ReportViewerMenu = (function () {
       .replace(/"/g, "&quot;");
   }
 
-  function clientUrl() {
-    return Xrm.Utility.getGlobalContext().getClientUrl();
+  function modeOf(mode) {
+    return mode === "grid" ? "grid" : "form";
   }
 
   /**
-   * Reports linked to the table (report categories "Related Record Types")
-   * and visible on forms or lists ("Display In"). The ribbon's populate
-   * command must answer synchronously, so this uses a synchronous request.
+   * Reports linked to the table (the report's "Related Record Types") and
+   * shown on forms or lists (its "Display In"). Users only get reports they
+   * can read.
    */
-  function loadReports(entityName, mode) {
+  function reportsUrl(entityName, mode) {
     var fetch =
       '<fetch distinct="true">' +
       '<entity name="report">' +
@@ -51,17 +60,63 @@ var ReportViewerMenu = (function () {
       '<filter><condition attribute="objecttypecode" operator="eq" value="' + xml(entityName) + '"/></filter>' +
       "</link-entity>" +
       '<link-entity name="reportvisibility" from="reportid" to="reportid">' +
-      '<filter><condition attribute="visibilitycode" operator="eq" value="' + (VISIBILITY[mode] || VISIBILITY.form) + '"/></filter>' +
+      '<filter><condition attribute="visibilitycode" operator="eq" value="' + VISIBILITY[modeOf(mode)] + '"/></filter>' +
       "</link-entity>" +
       "</entity></fetch>";
-    var req = new XMLHttpRequest();
-    req.open("GET", clientUrl() + "/api/data/v9.2/reports?fetchXml=" + encodeURIComponent(fetch), false);
+    return Xrm.Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/reports?fetchXml=" + encodeURIComponent(fetch);
+  }
+
+  function setHeaders(req) {
     req.setRequestHeader("Accept", "application/json");
     req.setRequestHeader("OData-MaxVersion", "4.0");
     req.setRequestHeader("OData-Version", "4.0");
+  }
+
+  /** Async load (used by the enable rule); fills the cache. */
+  function loadAsync(entityName, mode) {
+    var key = entityName + "|" + modeOf(mode);
+    if (cache[key]) return Promise.resolve(cache[key]);
+    return new Promise(function (resolve, reject) {
+      var req = new XMLHttpRequest();
+      req.open("GET", reportsUrl(entityName, mode), true);
+      setHeaders(req);
+      req.onload = function () {
+        if (req.status !== 200) return reject(new Error("Could not load reports (" + req.status + ")"));
+        cache[key] = JSON.parse(req.responseText).value || [];
+        resolve(cache[key]);
+      };
+      req.onerror = function () { reject(new Error("Could not load reports")); };
+      req.send();
+    });
+  }
+
+  /**
+   * Sync load (the classic ribbon's populate command must answer
+   * synchronously). Normally the enable rule has already filled the cache.
+   */
+  function loadSync(entityName, mode) {
+    var key = entityName + "|" + modeOf(mode);
+    if (cache[key]) return cache[key];
+    var req = new XMLHttpRequest();
+    req.open("GET", reportsUrl(entityName, mode), false);
+    setHeaders(req);
     req.send();
     if (req.status !== 200) throw new Error("Could not load reports (" + req.status + "): " + req.responseText);
-    return JSON.parse(req.responseText).value || [];
+    cache[key] = JSON.parse(req.responseText).value || [];
+    return cache[key];
+  }
+
+  /**
+   * Enable rule: true when the table has at least one report for this
+   * location. Returns a Promise (supported by Unified Interface custom rules).
+   * Ribbon parameters: PrimaryEntityTypeName (form) or SelectedEntityTypeName (grid), StringParameter "form" | "grid".
+   */
+  function hasReports(entityName, mode) {
+    if (!entityName) return false;
+    return loadAsync(entityName, mode).then(
+      function (list) { return list.length > 0; },
+      function (e) { console.error(e); return false; }
+    );
   }
 
   /**
@@ -70,14 +125,13 @@ var ReportViewerMenu = (function () {
    * StringParameter "form" | "grid".
    */
   function populate(commandProperties, entityName, mode) {
-    // Each location has its own run command (form and grid pass different parameters).
-    var command = mode === "grid" ? "ReportViewerMenu.Run.Grid" : "ReportViewerMenu.Run.Form";
+    var command = RUN_COMMAND[modeOf(mode)];
     var buttons = "";
     try {
-      lastReports = loadReports(entityName, mode);
+      lastReports = loadSync(entityName, mode);
       for (var i = 0; i < lastReports.length; i++) {
         buttons +=
-          '<Button Id="ReportViewerMenu.Report.' + i + '" Command="' + command + '" Sequence="' + (i + 1) * 10 + '"' +
+          '<Button Id="m3.ApplicationRibbon.RunReport.Report.' + i + '" Command="' + command + '" Sequence="' + (i + 1) * 10 + '"' +
           ' LabelText="' + xml(lastReports[i].name) + '" ToolTipTitle="' + xml(lastReports[i].name) + '"/>';
       }
     } catch (e) {
@@ -85,20 +139,20 @@ var ReportViewerMenu = (function () {
       console.error(e);
     }
     if (!buttons) {
-      buttons = '<Button Id="ReportViewerMenu.None" Command="' + command + '" Sequence="10" LabelText="No reports available"/>';
+      buttons = '<Button Id="m3.ApplicationRibbon.RunReport.None" Command="' + command + '" Sequence="10" LabelText="No reports available"/>';
     }
     commandProperties.PopulationXML =
-      '<Menu Id="ReportViewerMenu.Menu"><MenuSection Id="ReportViewerMenu.Section" Sequence="10" DisplayMode="Menu16">' +
-      '<Controls Id="ReportViewerMenu.Controls">' + buttons + "</Controls></MenuSection></Menu>";
+      '<Menu Id="m3.ApplicationRibbon.RunReport.Menu"><MenuSection Id="m3.ApplicationRibbon.RunReport.Section" Sequence="10" DisplayMode="Menu16">' +
+      '<Controls Id="m3.ApplicationRibbon.RunReport.Controls">' + buttons + "</Controls></MenuSection></Menu>";
   }
 
   /**
-   * Command of every report button.
+   * Command of every report item.
    * Form: CommandProperties, PrimaryEntityTypeName, PrimaryControl.
    * Grid: CommandProperties, SelectedEntityTypeName, StringParameter "", SelectedControlSelectedItemIds.
    */
   function run(commandProperties, entityName, primaryControl, selectedIds) {
-    var m = /ReportViewerMenu\.Report\.(\d+)$/.exec((commandProperties && commandProperties.SourceControlId) || "");
+    var m = /\.RunReport\.Report\.(\d+)$/.exec((commandProperties && commandProperties.SourceControlId) || "");
     var report = m ? lastReports[parseInt(m[1], 10)] : null;
     if (!report) return;
 
@@ -126,5 +180,5 @@ var ReportViewerMenu = (function () {
     Xrm.Navigation.openWebResource(VIEWER, { openInNewWindow: true, width: 1100, height: 900 }, data);
   }
 
-  return { populate: populate, run: run };
+  return { hasReports: hasReports, populate: populate, run: run };
 })();
