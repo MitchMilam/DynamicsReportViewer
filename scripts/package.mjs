@@ -6,7 +6,7 @@
 // out/M3ReportViewer_<version>.zip   unmanaged solution, publisher "Mitch Milam" (prefix m3):
 //                                      m3_reportviewer.html  the report viewer page
 //                                      m3_reportmenu.js      the Run Report flyout script
-// out/RunReportButton_<version>.zip  button-package/: ribbon XML + install instructions
+// out/RunReportButton_<version>.zip  button-package/: ribbon XML, merge script, install instructions
 //
 // The solution holds only these two web resources, so importing it changes
 // nothing else in the org. The button goes in separately (see button-package/).
