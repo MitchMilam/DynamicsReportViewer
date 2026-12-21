@@ -32,7 +32,7 @@ When the page is opened through `Xrm.Navigation.openWebResource` / `navigateTo`,
 
 ### The "Run Report (new)" button
 
-Dynamics' own Run Report button always opens `viewer.aspx`. [`button-package/`](button-package/README.md) adds a **Run Report (new)** button next to it on every table that has reports. It's a dynamic flyout that lists the table's reports and opens them in this viewer. It goes on the Application Ribbon and ships as its own managed solution, the same way Adobe Sign and signNow add their buttons, so no existing ribbon customization is replaced.
+Dynamics' own Run Report button always opens `viewer.aspx`. The solution adds a **Run Report (new)** button next to it on every table that has reports. It's a dynamic flyout that lists the table's reports and opens them in this viewer. It's defined on the Application Ribbon and installed managed, the same way Adobe Sign and signNow add their buttons, so no existing ribbon customization is replaced. See [`ribbon/`](ribbon/README.md).
 
 ## Development
 
@@ -55,16 +55,19 @@ Then open `http://localhost:5173/?id=<reportid>&context=records&recordstype=1084
 
 ## Shipping
 
-The project ships as two separate pieces:
+Everything ships as one managed solution, **`M3ReportViewer`** (publisher **Mitch Milam**, prefix `m3`). It contains:
 
-1. **The viewer solution** (`M3ReportViewer`, publisher **Mitch Milam**, prefix `m3`). It contains only two web resources: `m3_reportviewer.html` (the viewer) and `m3_reportmenu.js` (the script behind the button). Importing it adds no buttons and changes nothing else.
-2. **The button solution** (`M3RunReportButton`, managed). It contains only the Application Ribbon definition of **Run Report (new)**. Install it after the viewer, or leave it out and open the viewer some other way.
+- `m3_reportviewer.html`, the viewer page
+- `m3_reportmenu.js`, the script behind the button
+- the **Run Report (new)** button on the Application Ribbon
+
+It changes nothing else in the org, and deleting the solution removes all of it.
 
 ```powershell
 npm run package
 ```
 
-This builds into `out/`: `M3ReportViewer_<version>.zip`, plus `M3RunReportButton_<version>_managed.zip` to install and `M3RunReportButton_<version>.zip`, an unmanaged copy for a dev org. The version comes from `package.json`. Bump it before each release so that imports upgrade the solutions. The web resource ids are fixed, so each new import updates the same records.
+This builds `out/M3ReportViewer_<version>_managed.zip`, the file to install, and `out/M3ReportViewer_<version>.zip`, an unmanaged copy for a dev org. The version comes from `package.json`. Bump it before each release so that imports upgrade the solution. The web resource ids are fixed, so each new import updates the same records.
 
 The publisher's unique name is `MitchMilam` and its option value prefix is `33833`. If an org already has your publisher under another unique name, change `PUBLISHER` in `scripts/package.mjs` to match it, or the import creates a second publisher.
 
@@ -96,8 +99,8 @@ npm run release          # test + build + upload + publish
 | `src/render`  | Evaluates the report into a tree, lays it out, paginates it, and renders it with React and SVG charts |
 | `src/export`  | PDF, Excel, CSV and HTML exports |
 | `src/ui`      | Parameters panel |
-| `menu`        | `reportmenu.js`, the script behind the Run Report (new) button (part of the viewer solution) |
-| `button-package` | The button's Application Ribbon definition and install notes (the `M3RunReportButton` solution) |
+| `menu`        | `reportmenu.js`, the script behind the Run Report (new) button |
+| `ribbon`      | The Run Report (new) button's Application Ribbon definition, plus notes |
 | `scripts`     | `package.mjs` builds the solution and button zips; `deploy.mjs` pushes to a dev org |
 
 ## Known limitations

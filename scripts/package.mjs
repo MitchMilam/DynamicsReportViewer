@@ -1,19 +1,21 @@
 #!/usr/bin/env node
-// Builds the two Dynamics solutions (publisher "Mitch Milam", prefix m3).
+// Builds the M3ReportViewer solution (publisher "Mitch Milam", prefix m3).
 //
 //   npm run package      (runs `npm run build` first)
 //
-// out/M3ReportViewer_<ver>.zip            the report viewer: two web resources only
-//                                           m3_reportviewer.html  the viewer page
-//                                           m3_reportmenu.js      the Run Report (new) menu script
-// out/M3RunReportButton_<ver>_managed.zip "Run Report (new)" on the Application Ribbon
-// out/M3RunReportButton_<ver>.zip         the same, unmanaged (for a dev org)
+// out/M3ReportViewer_<ver>_managed.zip   install this
+// out/M3ReportViewer_<ver>.zip           the same, unmanaged (for a dev org)
 //
-// The viewer solution changes nothing else in the org. The button solution
-// holds only an Application Ribbon customization (button-package/
-// application-ribbon.xml). Installed MANAGED, it is a layer of its own, like
-// Adobe Sign's and signNow's buttons, so it doesn't replace other ribbon
-// customizations and uninstalling it removes the button cleanly.
+// Contents:
+//   m3_reportviewer.html   the report viewer page (web resource)
+//   m3_reportmenu.js       the Run Report (new) menu script (web resource)
+//   Application Ribbon     "Run Report (new)" on forms and main grids
+//                          (ribbon/application-ribbon.xml)
+//
+// Installed MANAGED, the Application Ribbon customization is a layer of its
+// own, like Adobe Sign's and signNow's buttons: it adds to the ribbon instead
+// of replacing other customizations, and uninstalling the solution removes
+// everything cleanly. Nothing else in the org is changed.
 //
 // The version comes from package.json ("1.2.3" -> 1.2.3.0). The web resource
 // ids are fixed so that importing a new version updates the same records.
@@ -126,7 +128,6 @@ function writeZip(name, files) {
   console.log(`✔ ${path}`);
 }
 
-// ---- 1. Report viewer: the two web resources
 const webResources = [
   {
     id: "fa80c0d8-4460-4482-8de4-1caee6f1c106",
@@ -145,35 +146,24 @@ const webResources = [
     content: strToU8(readFileSync(resolve(root, "menu", "reportmenu.js"), "utf8").replace(/var VIEWER = "[^"]*";/, `var VIEWER = ${JSON.stringify(VIEWER)};`)),
   },
 ];
-const viewerFiles = {
-  "solution.xml": strToU8(
-    solutionXml({
-      uniqueName: "M3ReportViewer",
-      displayName: "Report Viewer",
-      description: "Replacement for the SSRS report viewer: the report viewer page and the script behind the Run Report (new) button.",
-      managed: false,
-      rootComponents: webResources.map((w) => `<RootComponent type="61" schemaName="${w.name}" behavior="0" />`),
-    }),
-  ),
-  "customizations.xml": strToU8(customizationsXml({ webResources })),
-};
-for (const w of webResources) viewerFiles[`WebResources/${w.name}`] = w.content;
-writeZip(`M3ReportViewer_${fileVersion}.zip`, viewerFiles);
-
-// ---- 2. Run Report (new) button: Application Ribbon only
-const ribbon = readFileSync(resolve(root, "button-package", "application-ribbon.xml"), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "");
+const ribbon = readFileSync(resolve(root, "ribbon", "application-ribbon.xml"), "utf8").replace(/<!--[\s\S]*?-->\s*/g, "");
 for (const managed of [true, false]) {
-  writeZip(`M3RunReportButton_${fileVersion}${managed ? "_managed" : ""}.zip`, {
+  const files = {
     "solution.xml": strToU8(
       solutionXml({
-        uniqueName: "M3RunReportButton",
-        displayName: "Run Report (new) button",
-        description: "Adds a Run Report (new) button to forms and main grids that opens reports in the M3 Report Viewer. Requires the M3ReportViewer solution.",
+        uniqueName: "M3ReportViewer",
+        displayName: "Report Viewer",
+        description: "Replacement for the SSRS report viewer: the report viewer page and a Run Report (new) button on forms and main grids.",
         managed,
-        // Type 50 = Ribbon Customization; ":RibbonDiffXml" is the Application Ribbon.
-        rootComponents: [`<RootComponent type="50" schemaName=":RibbonDiffXml" behavior="0" />`],
+        rootComponents: [
+          ...webResources.map((w) => `<RootComponent type="61" schemaName="${w.name}" behavior="0" />`),
+          // Type 50 = Ribbon Customization; ":RibbonDiffXml" is the Application Ribbon.
+          `<RootComponent type="50" schemaName=":RibbonDiffXml" behavior="0" />`,
+        ],
       }),
     ),
-    "customizations.xml": strToU8(customizationsXml({ ribbon })),
-  });
+    "customizations.xml": strToU8(customizationsXml({ webResources, ribbon })),
+  };
+  for (const w of webResources) files[`WebResources/${w.name}`] = w.content;
+  writeZip(`M3ReportViewer_${fileVersion}${managed ? "_managed" : ""}.zip`, files);
 }
