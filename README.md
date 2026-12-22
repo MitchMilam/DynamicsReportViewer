@@ -50,7 +50,7 @@ npm test
 npm run build        # dist/index.html, one self-contained file
 ```
 
-Outside Dynamics, `npm run dev` lists the `.rdl` files in `SAMPLE_REPORTS_DIR` (default `samples`) and runs them with **invented sample data**, marked "SAMPLE DATA" in the toolbar. Open one directly with `?sample=<file>.rdl`.
+Outside Dynamics, `npm run dev` lists the `.rdl` files in `SAMPLE_REPORTS_DIR` (default: a `samples` folder in the project, which git ignores) and runs them with **invented sample data**, marked "SAMPLE DATA" in the toolbar. Open one directly with `?sample=<file>.rdl`.
 
 To run against a real org from the dev server, set `DATAVERSE_URL`. The dev server then proxies `/api/data` with a token from `az account get-access-token` (or `DATAVERSE_TOKEN`). Your `az login` account must be a user in that org.
 
@@ -97,7 +97,7 @@ npm run release          # test + build + upload + publish
 
 | Variable           | Default |
 |--------------------|---------|
-| `DATAVERSE_URL`    | `https://yourorg.crm.dynamics.com` |
+| `DATAVERSE_URL`    | Required: your org, such as `https://yourorg.crm.dynamics.com` |
 | `WEBRESOURCE_NAME` | `m3_reportviewer.html` |
 | `MENU_WEBRESOURCE_NAME` | `m3_reportmenu.js`, the Run Report (new) menu script |
 | `SOLUTION`         | Optional. The unique name of the solution a new web resource is added to, such as `M3ReportViewer` |

@@ -10,7 +10,7 @@
 // System Customizer rights). Set DATAVERSE_TOKEN to supply a token yourself.
 //
 // Config (env vars override the defaults below):
-//   DATAVERSE_URL           https://yourorg.crm.dynamics.com
+//   DATAVERSE_URL           required, e.g. https://yourorg.crm.dynamics.com
 //   WEBRESOURCE_NAME        m3_reportviewer.html   (the m3 solution's name)
 //   MENU_WEBRESOURCE_NAME   m3_reportmenu.js       (the Run Report flyout script)
 //   SOLUTION                unique name of a solution to add a NEW web resource to (optional)
@@ -19,7 +19,11 @@ import { readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ORG = (process.env.DATAVERSE_URL ?? "https://yourorg.crm.dynamics.com").replace(/\/+$/, "");
+if (!process.env.DATAVERSE_URL) {
+  console.error('Set DATAVERSE_URL to your org first, e.g.  $env:DATAVERSE_URL = "https://yourorg.crm.dynamics.com"');
+  process.exit(1);
+}
+const ORG = process.env.DATAVERSE_URL.replace(/\/+$/, "");
 const NAME = process.env.WEBRESOURCE_NAME ?? "m3_reportviewer.html";
 const MENU_NAME = process.env.MENU_WEBRESOURCE_NAME ?? "m3_reportmenu.js";
 const SOLUTION = process.env.SOLUTION;
